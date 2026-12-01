@@ -74,12 +74,13 @@ const libgroup = (id,name,host,siteId,nsfw = false) => source(id,name,host,'engi
 const groupleCookieRoots = {'a.zazaza.me':'zazaza.me','1.seimanga.me':'seimanga.me','1.selfmanga.live':'selfmanga.live','20.allhen.online':'allhen.online'};
 const grouple = (id,name,host,nsfw = false) => {
   const allhentai = id === 'ru.nsfw.allhentai';
+  const mirrors = allhentai ? ['https://20.allhen.online','https://allhen.online','https://ahen.me'] : [];
   const authOrigin = allhentai ? 'https://z.qawa.org' : 'https://3.grouple.co';
   const loginUrl = allhentai ? origin(host) : `${authOrigin}/internal/auth/login`;
   return source(id,name,host,'engines/grouple.mjs',{engine:'GroupLe JS',nsfw,custom:true,refresh:true,recommendations:true,
   template:'/{id}',encoding:'path',settings:{version:1,legacyNamespace:'libgroup',roles:{titleLanguage:'titleLanguage'},fields:[titleLanguage]},
-  auth:{...cookieAuth(host),profileId:'host.session.v1',rules:{cookieAll:['remember_me'],tokenStorageKeys:['gwt']},loginUrl,cookieOrigins:[origin(host),...(groupleCookieRoots[host] ? [origin(groupleCookieRoots[host])] : []),authOrigin,allhentai ? 'https://qawa.org' : 'https://grouple.co'],completionUrl:origin(host),successUrl:`${authOrigin}/`,sessionExport:{headers:['Cookie'],values:[]}},
-  origins:[authOrigin],images:['https://one-way.work','https://manga1.ru','https://manga2.ru','https://manga3.ru','https://mangap.ru','https://mangapoisk.org','https://readmanga.io',...(allhentai ? ['https://aaa200.one','https://aaa200.rocks'] : [])],media:{sendOrigin:true}});
+  auth:{...cookieAuth(host),profileId:'host.session.v1',rules:{cookieAll:['remember_me'],tokenStorageKeys:['gwt']},loginUrl,cookieOrigins:[origin(host),...(groupleCookieRoots[host] ? [origin(groupleCookieRoots[host])] : []),...mirrors,authOrigin,allhentai ? 'https://qawa.org' : 'https://grouple.co'],completionUrl:origin(host),successUrl:`${authOrigin}/`,sessionExport:{headers:['Cookie'],values:[]}},
+  origins:[authOrigin,...mirrors],images:['https://one-way.work','https://manga1.ru','https://manga2.ru','https://manga3.ru','https://mangap.ru','https://mangapoisk.org','https://readmanga.io',...mirrors,...(allhentai ? ['https://aaa200.one','https://aaa200.rocks'] : [])],media:{sendOrigin:true}});
 };
 const imhentai = language => source(`${language}.nsfw.imhentai`,'IMHentai','imhentai.xxx','sources/imhentai.mjs',{nsfw:true,custom:true,recommendations:true,auth:cookieAuth('imhentai.xxx'),
   template:'/gallery/{id}/',images:['https://imhentai.xxx','https://imhentai.me','https://imhentai.com'],bindings:{author:'groups',artist:'artists',tags:'tags'}});
@@ -102,7 +103,7 @@ export const registrations = [
   source('all.nsfw.nhentaito','nhentai','nhentai.net','sources/nhentaito.mjs',{nsfw:true,custom:true,refresh:true,recommendations:true,template:'/g/{id}/',
     auth:cookieAuth('nhentai.net','/login'),images:['https://supercdn.site','https://nhentai.net','https://t.nhentai.net','https://i.nhentai.net'],bindings:{tags:'tags',artist:'artists',author:'groups'},network:{transportProfile:'host.platform.v1',userAgentProfile:'browser'}}),
   libgroup('ru.nsfw.hentailib','HentaiLib','hentailib.me',4,true),libgroup('ru.nsfw.yaoilib','YaoiLib','v2.shlib.life',2,true),
-  grouple('ru.nsfw.allhentai','AllHentai','20.allhen.online',true),
+  grouple('ru.nsfw.allhentai','AllHentai','x.ahen.me',true),
   senkuro(),...['all','en','ru'].map(imhentai),
   source('all.nsfw.pururin','Pururin','pururin.me','sources/pururin.mjs',{nsfw:true,template:'/{id}',encoding:'path',images:['https://pururin.me'],bindings:{author:'circles',artist:'artists',tags:'tags'}}),
   source('ru.nsfw.hchan','H-chan','x2.h-chan.me','engines/chan.mjs',{nsfw:true,custom:true,recommendations:true,capabilities:['latest','search','filters'],template:'/{id}',encoding:'path',images:['https://h-chan.me'],bindings:{tags:'tags'},presentation:{coverFit:'contain'}}),

@@ -23,14 +23,14 @@ test('AllHentai opens its base URL for manual login and retains scoped Qawa sess
   const definitions = sourceDefinitions(), allhentai = definitions.find(source => source.id === 'ru.nsfw.allhentai');
   const login = new URL(allhentai.auth.loginUrl);
   assert.equal(allhentai.auth.loginUrl,allhentai.baseUrl);
-  assert.equal(login.origin,'https://20.allhen.online');
+  assert.equal(login.origin,'https://x.ahen.me');
   assert.equal(login.pathname,'/');
   assert.equal(login.search,'');
   assert.equal(login.hash,'');
   assert.equal(allhentai.auth.profileId,'host.session.v1');
   assert.equal(allhentai.auth.completionUrl,allhentai.baseUrl);
   assert.equal(allhentai.auth.successUrl,'https://z.qawa.org/');
-  assert.deepEqual(allhentai.auth.cookieOrigins,['https://20.allhen.online','https://allhen.online','https://z.qawa.org','https://qawa.org']);
+  assert.deepEqual(allhentai.auth.cookieOrigins,['https://x.ahen.me','https://20.allhen.online','https://allhen.online','https://ahen.me','https://z.qawa.org','https://qawa.org']);
   assert.deepEqual(allhentai.network.authOrigins,allhentai.auth.cookieOrigins);
   assert.ok(allhentai.network.origins.includes('https://z.qawa.org'));
   assert.ok(allhentai.network.imageOrigins.includes('https://aaa200.rocks'));
@@ -42,6 +42,48 @@ test('AllHentai opens its base URL for manual login and retains scoped Qawa sess
     assert.ok(!source.network.origins.includes('https://z.qawa.org'));
   }
 });
+
+test('AllHentai grants HTTP, images and scoped sessions on both the new domain and legacy mirror', () => {
+  const source = sourceDefinitions().find(source => source.id === 'ru.nsfw.allhentai');
+  assert.equal(source.baseUrl,'https://x.ahen.me');
+  assert.equal(source.supportsCustomBaseUrl,true);
+  for (const origin of ['https://x.ahen.me','https://ahen.me','https://20.allhen.online','https://allhen.online']) {
+    assert.ok(source.network.origins.includes(origin),origin);
+    assert.ok(source.network.imageOrigins.includes(origin),origin);
+    assert.ok(source.network.authOrigins.includes(origin),origin);
+  }
+  assert.equal(source.network.allowSubdomains,true);
+  for (const other of sourceDefinitions().filter(value => value.id !== source.id)) {
+    assert.ok(!other.network.origins.includes('https://ahen.me'),other.id);
+    assert.ok(!other.network.authOrigins.includes('https://x.ahen.me'),other.id);
+  }
+});
+
+for (const mirror of ['https://x.ahen.me','https://20.allhen.online']) {
+  test(`AllHentai catalog and reader keep stable IDs on ${mirror}`,async () => {
+    const calls = [];
+    const definition = sourceDefinitions().find(source => source.id === 'ru.nsfw.allhentai');
+    const source = createGrouple({sourceId:definition.id,baseUrl:definition.baseUrl,
+      settings:{get:async key => key === 'network' ? {customBaseUrl:mirror} : {}},
+      http:{request:async input => {
+        calls.push(input);
+        const path = new URL(input.url).pathname;
+        if (path === '/api/catalog/search') return {body:JSON.stringify({list:[
+          {elementId:{linkName:'title'},name:'Title',picUrl:'/cover.jpg'},
+        ]})};
+        return {body:path === '/title' ? '<title>Title</title>' :
+          `rm_h.readerInit([['ignored','',"/static/page.jpg"]]);`};
+      }},html:{extract:async () => assert.fail('A valid reader needs no projection')},
+    });
+    const catalog = await source.getPopular();
+    assert.equal(catalog[0].id,'title');
+    assert.equal(catalog[0].coverUrl,mirror+'/cover.jpg');
+    assert.deepEqual(await source.getPages({mangaId:'title',chapterId:'/title/vol1/1'}),[
+      {index:0,imageUrl:mirror+'/static/page.jpg'},
+    ]);
+    assert.ok(calls.every(input => new URL(input.url).origin === mirror && input.headers.Referer === mirror+'/'));
+  });
+}
 test('GroupLe API filters, repeated tri-state IDs, special status names and year bounds', () => {
   const filters = parseFilters({scripts:[`window.__FILTERS.sortType={"RATING":"Popular"};window.__FILTERS.years={min:1900,max:2026};window.__FILTERS.genre={"1":"Action"};`],rows:[]},[['4','Tag']]);
   assert.deepEqual(filters.map(value => value.key),['sortType','genre','tags','years:min','years:max']);
