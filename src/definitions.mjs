@@ -33,6 +33,10 @@ const sourceBranding = {
     "icon": "assets/source_logos/hchan.png",
     "accentColor": "#669922"
   },
+  "hentaichan": {
+    "icon": "assets/source_logos/hentaichan.png",
+    "accentColor": "#F04D82"
+  },
   "nudemoon": {
     "icon": "assets/source_logos/nudemoon.jpg",
     "accentColor": "#D71818"
@@ -107,6 +111,8 @@ export const registrations = [
   senkuro(),...['all','en','ru'].map(imhentai),
   source('all.nsfw.pururin','Pururin','pururin.me','sources/pururin.mjs',{nsfw:true,template:'/{id}',encoding:'path',images:['https://pururin.me'],bindings:{author:'circles',artist:'artists',tags:'tags'}}),
   source('ru.nsfw.hchan','H-chan','x2.h-chan.me','engines/chan.mjs',{nsfw:true,custom:true,recommendations:true,capabilities:['latest','search','filters'],template:'/{id}',encoding:'path',images:['https://h-chan.me'],bindings:{tags:'tags'},presentation:{coverFit:'contain'}}),
+  source('ru.nsfw.hentaichan','HentaiChan','hentaichan.cc','sources/hentaichan.mjs',{nsfw:true,recommendations:true,
+    template:'/manga/{id}',images:['https://cdn.hentaichan.cc'],bindings:{tags:'tags',author:'authors'}}),
   source('ru.nsfw.nudemoon','Nude Moon','nude-moon.org','sources/nudemoon.mjs',{nsfw:true,bindings:{tags:'tags'},auth:{...cookieAuth('nude-moon.org','/'),rules:{cookieAll:['fusion_user']}},template:'/{id}-manga.html',network:{transportProfile:'host.platform.v1',userAgentProfile:'browser'}}),
 ];
 export function sourceDefinitions() { return registrations.map(({_module,...definition}) => definition); }
