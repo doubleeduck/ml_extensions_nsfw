@@ -9,9 +9,9 @@ import {canonicalJson,packageZip,signedManifest,verifyPackage} from '../tools/pa
 test('Senkognito advertises the implemented latest capability', () => {
   assert.ok(registrations.find(s=>s.id==='ru.nsfw.senkognito').capabilities.includes('latest'));
 });
-test('unofficial package registers 14 NSFW IDs and its offline factories never perform IO', () => {
-  assert.equal(registrations.length,14); assert.equal(new Set(registrations.map(source => source.id)).size,14);
-  assert.deepEqual(registrations.map(source => source.id),["all.nsfw.akuma","all.nsfw.threehentai","all.nsfw.nhentaito","ru.nsfw.hentailib","ru.nsfw.yaoilib","ru.nsfw.allhentai","ru.nsfw.senkognito","all.nsfw.imhentai","en.nsfw.imhentai","ru.nsfw.imhentai","all.nsfw.pururin","ru.nsfw.hchan","ru.nsfw.hentaichan","ru.nsfw.nudemoon"]);
+test('unofficial package registers 13 NSFW IDs and its offline factories never perform IO', () => {
+  assert.equal(registrations.length,13); assert.equal(new Set(registrations.map(source => source.id)).size,13);
+  assert.deepEqual(registrations.map(source => source.id),["all.nsfw.akuma","all.nsfw.threehentai","all.nsfw.nhentaito","ru.nsfw.hentailib","ru.nsfw.yaoilib","ru.nsfw.allhentai","ru.nsfw.senkognito","all.nsfw.imhentai","en.nsfw.imhentai","ru.nsfw.imhentai","all.nsfw.pururin","ru.nsfw.hentaichan","ru.nsfw.nudemoon"]);
   assert.ok(registrations.every(source => source.isNsfw === true));
   assert.equal(manifestDefinition({version:'1.0.0',publisherKeyId:'fixture'}).extensionId,'official.mangalaunch.nsfw.sources');
   assert.equal(manifestDefinition({version:'1.0.0',publisherKeyId:'fixture'}).name,'MangaLaunch Unofficial NSFW Extensions');
@@ -22,14 +22,14 @@ test('unofficial package registers 14 NSFW IDs and its offline factories never p
       http:{request:deny},html:{extract:deny},settings:{get:deny,set:deny},auth:{getSession:deny,status:deny},log:{info:deny}}));
     for (const method of ['getDetails','getChapters','getPages',...definition.capabilities.filter(value => value !== 'account').map(value => ({browse:'getPopular',latest:'getLatest',search:'search',filters:'getFilters',recommendations:'getRecommendations'}[value]))]) assert.equal(typeof source[method],'function',`${definition.id}: ${method}`);
   }
-  for (const id of ['missing','ru.puremanga','ru.nsfw.puremanga','ru.nsfw.mintmanga','ru.mintmanga','ru.nudemoon','ru.allhentai','ru.mangalib']) assert.throws(() => createSource({sourceId:id}),error=>error.code==='source_unavailable');
+  for (const id of ['missing','ru.puremanga','ru.nsfw.puremanga','ru.nsfw.mintmanga','ru.mintmanga','ru.nudemoon','ru.allhentai','ru.mangalib','ru.nsfw.hchan']) assert.throws(() => createSource({sourceId:id}),error=>error.code==='source_unavailable');
 });
 test('unofficial ZIP/signature payload is reproducible and rejects tampering independently', () => {
   const {privateKey} = generateKeyPairSync('ed25519'), pem = privateKey.export({type:'pkcs8',format:'pem'}), payload = new Map([['src/index.mjs',Buffer.from('export default ()=>({});')]]);
   for (const definition of registrations) payload.set(definition.branding.icon,Buffer.from('Fixture image bytes'));
   const signed = signedManifest(manifestDefinition({version:'1.0.0',publisherKeyId:'test-generated'}),payload,pem);
   const files = new Map([['manifest.json',signed.bytes],['signature.ed25519',signed.signature],...payload]), first = packageZip(files), second = packageZip(new Map([...files].reverse()));
-  assert.deepEqual(first,second); assert.equal(verifyPackage(first,signed.publicKey).sources.length,14);
+  assert.deepEqual(first,second); assert.equal(verifyPackage(first,signed.publicKey).sources.length,13);
   const corrupt = Buffer.from(first); corrupt[40] ^= 1; assert.throws(() => verifyPackage(corrupt,signed.publicKey));
   assert.equal(canonicalJson({z:1,a:{b:2,a:3}}),'{"a":{"a":3,"b":2},"z":1}');
 });

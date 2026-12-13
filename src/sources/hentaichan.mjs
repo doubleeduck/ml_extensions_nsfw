@@ -1,4 +1,4 @@
-import {chapter, filter, manga, normalizeText, parseError, record, string} from '../core/data.mjs';
+import {chapter, filter, isoDate, manga, normalizeText, parseError, record, string} from '../core/data.mjs';
 import {requireArray, requireHtmlBody, urlWithQuery} from '../core/http.mjs';
 import {recent} from '../core/recent.mjs';
 import {serializedPage} from '../core/serialized_page.mjs';
@@ -8,6 +8,7 @@ const collections = [['tags','Теги'],['authors','Авторы'],['series','�
 const searchAction = '7fe1df09f7c8151b600f1a3e496cdda2e7ed7f0f95';
 const cards = {selector:'a[href^="/manga/"]',all:true,fields:{
   href:{attr:'href'},title:{selector:'p[title]',attr:'title'},cover:{selector:'img',attr:'src'},
+  coverSet:{selector:'picture source[type="image/avif"]',attr:'srcset'},
 }};
 const links = path => ({selector:`a[href^="${path}"]`,all:true,text:true});
 const detail = {fields:{
@@ -28,14 +29,28 @@ function routeId(value, prefix, base) {
   return id && !id.includes('/') ? id : null;
 }
 
-function coverUrl(raw,base) {
+function imageUrl(raw,base) {
   if (!string(raw)) return null;
   let url;
   try { url = new URL(raw,base); } catch { return null; }
+  return url.protocol === 'https:' && !url.username && !url.password ? url : null;
+}
+
+function coverUrl(raw,base,srcSet) {
+  // Use the CDN renderings supplied by the site before falling back to Next's proxy.
+  const variants = (string(srcSet) ?? '').split(',').flatMap(entry => {
+    const match = /^(\S+)\s+(\d+)w$/u.exec(entry.trim());
+    const url = match ? imageUrl(match[1],base) : null;
+    return url ? [{url,width:Number(match[2])}] : [];
+  }).sort((a,b) => a.width-b.width);
+  const preferred = variants.find(variant => variant.width >= 480) ?? variants.at(-1);
+  if (preferred) return preferred.url.href;
+  const url = imageUrl(raw,base);
+  if (!url) return null;
   if (url.origin === new URL(base).origin && url.pathname === '/_next/image') {
     url.searchParams.set('w','384');
   }
-  return url.protocol === 'https:' ? url.href : null;
+  return url.href;
 }
 
 function listCards(rows,base,exclude) {
@@ -44,7 +59,7 @@ function listCards(rows,base,exclude) {
     const id = routeId(row.href,'/manga/',base), title = string(normalizeText(row.title));
     if (!id || !title || seen.has(id)) return [];
     seen.add(id);
-    return [manga({id,title,coverUrl:coverUrl(row.cover,base),languageCode:'ru'})];
+    return [manga({id,title,coverUrl:coverUrl(row.cover,base,row.coverSet),languageCode:'ru'})];
   });
 }
 
@@ -78,17 +93,23 @@ function actionRows(body) {
 function readerPages(scripts,base) {
   const state = serializedPage(scripts);
   const access = record(state.values('access')[0]);
+  let pages = state.values('pages').find(Array.isArray) ?? [];
   if (access.state === 'paid') {
-    throw Object.assign(Error('This chapter requires paid access on the source.'),{
-      code:'chapter_unavailable',access:{type:'paid',availableAt:null,priceLabel:null,message:null},
-    });
+    const previewCount = Number.isSafeInteger(access.previewPages) ? Math.max(0,access.previewPages) : 0;
+    pages = pages.slice(0,previewCount);
+    if (!pages.length) {
+      throw Object.assign(Error('This chapter requires paid access on the source.'),{
+        code:'chapter_unavailable',access:{type:'paid',availableAt:isoDate(access.freeAt),
+          priceLabel:Number.isFinite(access.price) ? String(access.price) : null,message:null},
+      });
+    }
   }
-  const pages = state.first('pages',Array.isArray);
   if (!pages.length) throw parseError('HentaiChan reader pages are empty.');
   return pages.map((page,index) => {
-    const imageUrl = coverUrl(page.originalSrc ?? page.src,base);
-    if (!imageUrl) throw parseError('HentaiChan reader page is missing an image.');
-    return {imageUrl,index};
+    // Signed page URLs must keep the original query string.
+    const url = imageUrl(page.originalSrc,base) ?? imageUrl(page.src,base);
+    if (!url) throw parseError('HentaiChan reader page is missing an image.');
+    return {imageUrl:url.href,index};
   });
 }
 
@@ -143,7 +164,7 @@ export default function createHentaiChan(ctx) {
         body:JSON.stringify([{name:query,page,limit:12}]),
       });
       return listCards(actionRows(response.body).map(row => ({
-        href:`/manga/${row.slug ?? ''}`,title:row.name,cover:row.src,
+        href:`/manga/${row.slug ?? ''}`,title:row.name,cover:row.src,coverSet:row.srcSet,
       })),base);
     },
     getDetails,

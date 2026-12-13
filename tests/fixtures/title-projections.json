@@ -8,11 +8,11 @@
     "html": "<div class=\"cr-hero-names__main\">Fixture</div><table><tr class=\"item-row\"><td><a class=\"chapter-link\" href=\"/fixture/c1\">Chapter 1</a></td></tr></table>"
   },
   {
-    "sourceId": "ru.nsfw.hchan",
-    "mangaId": "/manga/123-fixture.html",
+    "sourceId": "ru.nsfw.hentaichan",
+    "mangaId": "fixture",
     "title": "Fixture",
     "chapterCount": 1,
-    "html": "<h1 class=\"title_top_a\">Fixture</h1><a href=\"/online/123-fixture.html?key=x\">Read</a>"
+    "html": "<h1>Fixture</h1><a href=\"/read/fixture\">Read</a>"
   },
   {
     "sourceId": "all.nsfw.pururin",
