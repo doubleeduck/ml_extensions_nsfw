@@ -68,6 +68,8 @@ test('Akuma opaque IDs survive mirrors and slashes without accepting reader or a
 test('Akuma only accepts complete thumbnail cards and a cursor belonging to this query',()=>{
   const result=parseCatalog(listing('language:russian$','next'),base,'language:russian$');
   assert.equal(result.items.length,1);assert.equal(result.items[0].languageFlagData,languageFlagData('english'));assert.equal(result.next,'next');
+  const rotated = {...card,image:{src:'https://new.example.org/cover.jpg'}};
+  assert.equal(parseCatalog(listing('',null,[rotated]),base,'').items[0].coverUrl,rotated.image.src);
   assert.equal(parseCatalog(listing('',null,[card,card,{href:'/ads'}]),base,'').items.length,1);
   assert.deepEqual(parseCatalog(listing('',null,[]),base,''),{items:[],next:null});
   for(const data of [{...listing(),title:'Error'}, {...listing(),catalog:null}, listing('',null,[null]),listing('',null,[{...card,image:{}}]),listing('',null,[{...card,title:''}]),

@@ -84,7 +84,7 @@ export default function createLibGroup(ctx) {
     const key = `${config.apiDomain}|${config.imageServer}`;
     if (serverCache.has(key)) return serverCache.get(key);
     const server = (config.imageServer === 'auto' ? null : servers.get(config.imageServer)) ??
-      servers.get('compress') ?? servers.get('main') ?? servers.get('secondary');
+      servers.get('compress') ?? servers.get('main') ?? servers.get('secondary') ?? servers.values().next().value;
     if (!server) throw parseError('LibGroup did not expose an image server for this site.');
     if (serverCache.size >= 32) serverCache.delete(serverCache.keys().next().value);
     serverCache.set(key,server); return server;
@@ -99,6 +99,8 @@ export default function createLibGroup(ctx) {
       return response.status >= 200 && response.status < 300 && (!Number.isFinite(size) || size > 600);
     } catch (error) {
       if (['cancelled','auth_session_changed'].includes(error.code)) throw error;
+      // The app can load public images even when JS cannot probe that CDN.
+      if (error.code === 'permission_denied') return false;
       if (['network','timeout','not_found','auth_required','challenge_required','access_denied'].includes(error.code) || error.status) return false;
       throw error;
     }
@@ -151,8 +153,9 @@ export default function createLibGroup(ctx) {
       const query = decodeChapterId(chapterId), config = await settings();
       const data = dataMap(await json(`/manga/${encodeURIComponent(mangaId)}/chapter`,query,config)), access = parseAccess(data);
       if (access.type !== 'available') throw unavailable(access);
-      const servers = await availableServers(config);
-      const items = await Promise.all(requireArray(data.pages,'chapter.pages').map(async raw => {
+      const pages = requireArray(data.pages,'chapter.pages');
+      const servers = pages.some(page => !/^https?:\/\//u.test(page.url)) ? await availableServers(config) : null;
+      const items = await Promise.all(pages.map(async raw => {
         const item = requireRecord(raw,'page'), order = finiteNumber(item.slug);
         return {order,imageUrl:await resolvePageUrl(requireText(item.url,'page.url'),config,servers)};
       }));

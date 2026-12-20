@@ -1,6 +1,7 @@
 import {chapter,filter,isoDate,manga,normalizeText,parseError,record,string,titleLanguageCode} from '../core/data.mjs';
 import {requireArray,requireHtmlBody,requireRecord,urlWithQuery} from '../core/http.mjs';
 import {classFlagData,languageFlagData} from '../core/gallery_flags.mjs';
+import {imageUrl as mediaUrl} from '../core/gallery.mjs';
 import {recent} from '../core/recent.mjs';
 
 const languages=[['english','Английский'],['japanese','Японский'],['chinese','Китайский'],['russian','Русский'],['korean','Корейский'],
@@ -64,13 +65,6 @@ function siteErrors(data) {
   const alerts=requireArray(data.alerts??[],'Akuma notices').map(normalizeText).join(' ');
   if(/Max keywords of 3 exceeded\./u.test(alerts))throw Object.assign(Error('Sign in to Akuma to combine more than three search terms.'),{code:'auth_required',phase:'parse'});
   if(/Max keywords of 8 exceeded\./u.test(alerts))throw parseError('Akuma allows at most eight search terms.');
-}
-function mediaUrl(raw,base) {
-  const value=typeof raw==='string'?string(raw):string(record(raw).lazy)??string(record(raw).src);
-  let url;try{url=new URL(value,base)}catch{return null}
-  const host=new URL(base).hostname;
-  return value&&url.protocol==='https:'&&!url.username&&!url.password&&
-    (url.hostname===host||url.hostname.endsWith(`.${host}`)||/(?:^|\.)akuma\.moe$/u.test(url.hostname))?url.href:null;
 }
 export function parseCatalog(input,base,query,cursor=null) {
   const data=requireRecord(input,'Akuma catalog');siteErrors(data);

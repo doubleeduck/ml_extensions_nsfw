@@ -47,10 +47,9 @@ export function pages(input,id,base='https://3hentai.net') {
   if(!rows.length||rows.length!==Number(data.lastPage)||!new URL(data.baseUri).pathname.startsWith(`/d/${id}/`))throw parseError('Incomplete or mismatched 3Hentai reader.');
   return rows.map(([key,row],index)=>{
     if(Number(key)!==index+1||!/^\d+\.(?:jpg|jpeg|png|webp|gif|avif)$/u.test(row.f??''))throw parseError('Invalid 3Hentai page.');
-    const imageUrl=new URL(String(data.baseUriImg).replace('%s',row.f));
-    const mirror=new URL(base).hostname;
-    if(imageUrl.protocol!=='https:'||!/(?:^|\.)3hentai\.net$/u.test(imageUrl.hostname)&&imageUrl.hostname!==mirror&&!imageUrl.hostname.endsWith(`.${mirror}`))throw parseError('Invalid 3Hentai image origin.');
-    return {index,imageUrl:imageUrl.href};
+    const url = imageUrl(String(data.baseUriImg).replace('%s',row.f),base);
+    if (!url || !new URL(url).pathname.endsWith('/'+row.f)) throw parseError('Invalid 3Hentai image URL.');
+    return {index,imageUrl:url};
   });
 }
 export function selectListing(groups) {

@@ -50,7 +50,9 @@ test('3Hentai combines language, quoted taxonomy exclusions, title search, sorti
 });
 test('3Hentai reads the full base64 reader map with original mixed formats and validates every page',()=>{
  assert.deepEqual(threePages([readerScript(threeReader)],'7').map(p=>p.imageUrl),['https://s1.3hentai.net/d99/1.jpg','https://s1.3hentai.net/d99/2.webp']);
- for(const value of [{...threeReader,lastPage:3},{...threeReader,baseUri:'https://3hentai.net/d/8/%s'},{...threeReader,baseUriImg:'https://other.example/%s'},{...threeReader,pages:{1:{f:'1t.jpg'},2:{f:'2.webp'}}}])assert.throws(()=>threePages([readerScript(value)],'7'),e=>e.code==='parse_error');
+ const rotated = {...threeReader,baseUriImg:'https://new.example.org/d99/%s'};
+ assert.equal(threePages([readerScript(rotated)],'7')[0].imageUrl,'https://new.example.org/d99/1.jpg');
+ for(const value of [{...threeReader,lastPage:3},{...threeReader,baseUri:'https://3hentai.net/d/8/%s'},{...threeReader,baseUriImg:'https://user@other.example/%s'},{...threeReader,pages:{1:{f:'1t.jpg'},2:{f:'2.webp'}}}])assert.throws(()=>threePages([readerScript(value)],'7'),e=>e.code==='parse_error');
  assert.throws(()=>threePages(['var readerPages=evil()'],'7'),e=>e.code==='parse_error');
  assert.equal(threePages([readerScript({...threeReader,baseUriImg:'https://mirror.example/media/%s'})],'7','https://mirror.example')[0].imageUrl,'https://mirror.example/media/1.jpg');
 });

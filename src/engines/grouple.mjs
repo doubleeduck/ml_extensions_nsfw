@@ -65,6 +65,9 @@ export function parseReader(body,base) {
     if (url.includes('one-way.work')) url = url.split('?')[0];
     result.push({index:result.length,imageUrl:url.replaceAll('//resh','//h')});
   }
+  if (result.length && result.every(page => /\/static\/deleted\d*\.png(?:\?|$)/iu.test(page.imageUrl))) {
+    throw Object.assign(Error('Глава удалена на сайте источника.'),{code:'chapter_unavailable',phase:'parse'});
+  }
   return result;
 }
 const recommendationsProjection = {selector:'.ui-section',all:true,fields:{like:{selector:'a[href*="/list/like/"]',attr:'href'},

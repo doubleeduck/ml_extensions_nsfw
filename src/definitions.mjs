@@ -48,7 +48,7 @@ function source(id,name,host,module,extra = {}) {
     web:{mangaUrlTemplate:template,idEncoding:encoding,...(idPart ? {idPart} : {})},parameters,
     filterBindings:bindings,metadataOnly,...(extra.presentation ? {presentation:extra.presentation} : {}),...(settings ? {settings} : {}),...(auth ? {auth} : {}),
     network:{origins:[base,...origins].filter((value,index,all) => all.indexOf(value) === index),imageOrigins:[base,...images].filter((value,index,all) => all.indexOf(value) === index),
-      authOrigins:auth?.cookieOrigins ?? [base],allowSubdomains:true,methods:['GET','POST','HEAD'],maxConcurrentRequests:6,...network},
+      authOrigins:auth?.cookieOrigins ?? [base],allowSubdomains:true,allowPublicImages:true,methods:['GET','POST','HEAD'],maxConcurrentRequests:6,...network},
     media:{userAgentProfile:'browser',refererOrigin:base,sendOrigin:false,...media},
     // Build-only dispatcher mapping; not a source-manifest property.
     _module:module};

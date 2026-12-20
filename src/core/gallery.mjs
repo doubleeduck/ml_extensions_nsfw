@@ -17,7 +17,8 @@ export function numericId(value,prefix) {
 export function imageUrl(raw,base) {
   const row=record(raw),value=string(row.lazy)??string(row.src)??(typeof raw==='string'?raw:null);
   if(!value||/^(?:data|blob|javascript):/iu.test(value))return null;
-  let url;try{url=new URL(value,base);}catch{return null;}return url.protocol==='https:'?url.href:null;
+  let url;try{url=new URL(value,base);}catch{return null;}
+  return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&!url.hash?url.href:null;
 }
 export function listing(rows,base,prefix) {
   const seen=new Set(),items=[];
