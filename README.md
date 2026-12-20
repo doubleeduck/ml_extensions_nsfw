@@ -1,7 +1,6 @@
 # MangaLaunch Unofficial NSFW Extensions
 
 Неофициальное расширение MangaLaunch: подписанный пакет **13 NSFW источников** для MangaLaunch.
-Идентификатор расширения: `official.mangalaunch.nsfw.sources`.
 Обычные источники выпускаются отдельно в `ml_extensions`. Все источники этого пакета имеют `isNsfw: true` и новые ID с сегментом `.nsfw.`.
 
 
